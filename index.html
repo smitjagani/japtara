@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JapTara — Sacred Naam Jap &amp; Mala Counter</title>
+  <meta name="description" content="JapTara is a devotional Naam Jap &amp; 108-Mala counter app with daily streaks, bhajans, sacred wallpapers, reminders, and multi-language support in English, Hindi, and Gujarati." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --pine: #032819;
+      --pine-mid: #083a25;
+      --pine-deep: #021a10;
+      --gold: #ffd58a;
+      --gold-rich: #f5b951;
+      --ivory: #fff0d0;
+      --wine: #641625;
+      --glass: rgba(6, 46, 29, 0.68);
+      --border: rgba(255, 213, 138, 0.28);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background: var(--pine-deep);
+      color: var(--ivory);
+      overflow-x: hidden;
+      line-height: 1.6;
+    }
+
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .ambient-glow {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 18% 15%, rgba(255, 213, 138, 0.10), transparent 42%),
+        radial-gradient(circle at 82% 75%, rgba(100, 22, 37, 0.22), transparent 46%);
+    }
+
+    header, main, footer { position: relative; z-index: 2; }
+
+    /* Navbar */
+    header {
+      position: sticky;
+      top: 14px;
+      z-index: 20;
+      max-width: 1140px;
+      margin: 14px auto 0;
+      padding: 0 18px;
+    }
+
+    .nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 20px;
+      border-radius: 999px;
+      background: rgba(3, 40, 25, 0.82);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--gold);
+      font-family: 'Cinzel', Georgia, serif;
+      font-weight: 700;
+      font-size: 1.25rem;
+      letter-spacing: 0.04em;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      color: rgba(255, 240, 208, 0.88);
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 600;
+      transition: color 0.25s ease;
+    }
+    .nav-links a:hover { color: var(--gold); }
+
+    .btn-gold {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 22px;
+      border-radius: 999px;
+      border: 1px solid #ffe7b8;
+      background: linear-gradient(180deg, #fff2d3 0%, #ffc870 100%);
+      color: var(--wine);
+      font-weight: 700;
+      font-size: 0.94rem;
+      text-decoration: none;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(255, 200, 112, 0.24);
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+    .btn-gold:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 30px rgba(255, 200, 112, 0.35);
+    }
+
+    .btn-outline {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 22px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(3, 40, 25, 0.65);
+      color: var(--gold);
+      font-weight: 600;
+      font-size: 0.94rem;
+      text-decoration: none;
+      transition: background 0.22s ease, border-color 0.22s ease;
+    }
+    .btn-outline:hover {
+      background: rgba(11, 64, 42, 0.85);
+      border-color: var(--gold);
+    }
+
+    /* Sections */
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    .hero {
+      padding: 72px 0 64px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 44px;
+      align-items: center;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(8, 58, 37, 0.72);
+      color: var(--gold);
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+
+    h1, h2, h3 {
+      font-family: 'Cinzel', Georgia, serif;
+      color: var(--gold);
+      line-height: 1.15;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.2rem, 4.4vw, 3.6rem);
+      margin-bottom: 18px;
+      text-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .hero p {
+      font-size: 1.08rem;
+      color: rgba(255, 240, 208, 0.88);
+      max-width: 560px;
+      margin-bottom: 28px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .stats-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 22px;
+    }
+
+    .stat-chip {
+      padding: 10px 16px;
+      border-radius: 16px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+    }
+    .stat-chip strong {
+      display: block;
+      color: var(--gold);
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: 1.08rem;
+    }
+    .stat-chip span {
+      font-size: 0.82rem;
+      color: rgba(255, 240, 208, 0.78);
+    }
+
+    /* Interactive Jap Dial Phone Card */
+    .phone-card {
+      position: relative;
+      max-width: 340px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 26px 22px 28px;
+      border-radius: 34px;
+      background: linear-gradient(180deg, rgba(11, 66, 43, 0.92), rgba(3, 34, 21, 0.95));
+      border: 1.5px solid rgba(255, 213, 138, 0.52);
+      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.58), inset 0 0 40px rgba(255, 213, 138, 0.08);
+      text-align: center;
+      animation: floatY 5s ease-in-out infinite;
+    }
+
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+
+    .phone-mantra {
+      font-family: 'Cinzel', Georgia, serif;
+      color: var(--gold);
+      font-size: 1.15rem;
+      margin-bottom: 4px;
+    }
+    .phone-sub {
+      font-size: 0.82rem;
+      color: rgba(255, 240, 208, 0.75);
+      margin-bottom: 20px;
+    }
+
+    .jap-dial {
+      width: 210px;
+      height: 210px;
+      margin: 0 auto 18px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #115739, #032416 72%);
+      border: 2.5px solid var(--gold);
+      box-shadow: 0 0 0 8px rgba(255, 213, 138, 0.10), 0 18px 36px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.14s ease, box-shadow 0.2s ease;
+    }
+    .jap-dial:active {
+      transform: scale(0.95);
+      box-shadow: 0 0 0 14px rgba(255, 213, 138, 0.18), 0 10px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .jap-count {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: 2.6rem;
+      font-weight: 800;
+      color: var(--gold);
+      line-height: 1;
+    }
+    .jap-hint {
+      margin-top: 8px;
+      font-size: 0.78rem;
+      color: rgba(255, 240, 208, 0.8);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .mala-progress {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(2, 22, 14, 0.9);
+      overflow: hidden;
+      border: 1px solid rgba(255, 213, 138, 0.24);
+      margin-bottom: 10px;
+    }
+    .mala-fill {
+      height: 100%;
+      width: 2.7%;
+      background: linear-gradient(90deg, #f5b951, #fff0d0);
+      transition: width 0.25s ease;
+    }
+
+    /* Section Headings */
+    section { padding: 64px 0; }
+
+    .sec-head {
+      text-align: center;
+      max-width: 660px;
+      margin: 0 auto 42px;
+    }
+    .sec-head h2 {
+      font-size: clamp(1.7rem, 3vw, 2.4rem);
+      margin-bottom: 12px;
+    }
+    .sec-head p {
+      color: rgba(255, 240, 208, 0.82);
+    }
+
+    /* Cards */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      padding: 24px;
+      border-radius: 24px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
+      transition: transform 0.28s ease, border-color 0.28s ease;
+    }
+    .card:hover {
+      transform: translateY(-5px);
+      border-color: rgba(255, 213, 138, 0.65);
+    }
+
+    .icon-badge {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #fff2d3 0%, #ffc870 100%);
+      color: var(--wine);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    .card h3 {
+      font-size: 1.12rem;
+      margin-bottom: 8px;
+    }
+    .card p {
+      font-size: 0.94rem;
+      color: rgba(255, 240, 208, 0.82);
+    }
+
+    /* Legal & Deletion Panels */
+    .legal-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 22px;
+    }
+
+    .legal-card h3 {
+      font-size: 1.25rem;
+      margin-bottom: 12px;
+    }
+    .legal-card p, .legal-card li {
+      font-size: 0.92rem;
+      color: rgba(255, 240, 208, 0.84);
+      margin-bottom: 10px;
+    }
+    .legal-card ul { padding-left: 18px; }
+
+    /* Contact Form */
+    .contact-wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 34px 30px;
+      border-radius: 28px;
+      background: linear-gradient(180deg, rgba(10, 58, 37, 0.86), rgba(3, 32, 20, 0.92));
+      border: 1.2px solid rgba(255, 213, 138, 0.45);
+      backdrop-filter: blur(16px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-bottom: 16px;
+    }
+    .field.full { grid-column: 1 / -1; }
+
+    label {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--gold);
+      letter-spacing: 0.02em;
+    }
+    label span.opt {
+      color: rgba(255, 240, 208, 0.6);
+      font-weight: 400;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      padding: 13px 15px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 213, 138, 0.3);
+      background: rgba(2, 24, 15, 0.82);
+      color: var(--ivory);
+      font-family: inherit;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(255, 213, 138, 0.16);
+    }
+    textarea { min-height: 115px; resize: vertical; }
+
+    /* Static 3s Loader & Animated Success Icon */
+    .submit-state {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 38px 16px;
+      gap: 14px;
+    }
+    .submit-state.active { display: flex; }
+
+    .loader-ring {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: 4px solid rgba(255, 213, 138, 0.22);
+      border-top-color: var(--gold);
+      animation: spin 0.85s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .success-badge {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 213, 138, 0.22), rgba(255, 213, 138, 0.04));
+      border: 2px solid var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: popIn 0.55s cubic-bezier(0.22, 1.4, 0.36, 1) forwards;
+      box-shadow: 0 0 34px rgba(255, 213, 138, 0.35);
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.2); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .checkmark-path {
+      stroke: var(--gold);
+      stroke-width: 4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      stroke-dasharray: 48;
+      stroke-dashoffset: 48;
+      animation: drawCheck 0.55s 0.2s ease forwards;
+    }
+    @keyframes drawCheck { to { stroke-dashoffset: 0; } }
+
+    /* Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    footer {
+      border-top: 1px solid rgba(255, 213, 138, 0.18);
+      padding: 28px 20px 44px;
+      text-align: center;
+      color: rgba(255, 240, 208, 0.72);
+      font-size: 0.88rem;
+    }
+    footer a { color: var(--gold); text-decoration: none; }
+
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; text-align: center; padding-top: 44px; }
+      .hero p { margin-left: auto; margin-right: auto; }
+      .hero-actions, .stats-row { justify-content: center; }
+      .grid-3, .legal-grid, .form-grid { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bg-canvas"></canvas>
+  <div class="ambient-glow"></div>
+
+  <header>
+    <nav class="nav-bar">
+      <a href="#top" class="brand">
+        <svg width="36" height="36" viewBox="0 0 100 100" aria-hidden="true">
+          <defs>
+            <linearGradient id="lotusG" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ffd58a" />
+              <stop offset="55%" stop-color="#ff6f61" />
+              <stop offset="100%" stop-color="#9c27b0" />
+            </linearGradient>
+          </defs>
+          <circle cx="50" cy="50" r="46" fill="#280530" stroke="#ffd58a" stroke-width="4" />
+          <path d="M50 14 L54 24 L64 28 L54 32 L50 42 L46 32 L36 28 L46 24 Z" fill="#ffd58a" />
+          <path d="M50 38 C59 48 59 62 50 72 C41 62 41 48 50 38 Z" fill="url(#lotusG)" />
+          <path d="M34 45 C42 50 46 62 44 72 C34 66 30 56 34 45 Z" fill="url(#lotusG)" />
+          <path d="M66 45 C58 50 54 62 56 72 C66 66 70 56 66 45 Z" fill="url(#lotusG)" />
+          <path d="M22 57 C33 58 40 66 42 74 C30 74 23 67 22 57 Z" fill="url(#lotusG)" />
+          <path d="M78 57 C67 58 60 66 58 74 C70 74 77 67 78 57 Z" fill="url(#lotusG)" />
+          <circle cx="41" cy="80" r="2.6" fill="#ffd58a" />
+          <circle cx="50" cy="80" r="3.4" fill="#ffd58a" />
+          <circle cx="59" cy="80" r="2.6" fill="#ffd58a" />
+        </svg>
+        <span>JapTara</span>
+      </a>
+      <div class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#privacy">Privacy Policy</a>
+        <a href="#deletion">Account Deletion</a>
+        <a href="#contact">Contact Us</a>
+      </div>
+      <a class="btn-gold" href="https://play.google.com/store/apps/details?id=com.prime.app.japtara" target="_blank" rel="noopener">Get on Google Play</a>
+    </nav>
+  </header>
+
+  <main id="top" class="container">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="reveal visible">
+        <div class="pill">✦ English · हिन्दी · ગુજરાતી</div>
+        <h1>A Sacred Space for Daily Naam Jap</h1>
+        <p>Count your mantra repetitions with a tranquil 108-bead digital mala, build daily spiritual streaks, listen to bhajans, and personalize your sanctuary with divine wallpapers.</p>
+        <div class="hero-actions">
+          <a class="btn-gold" href="https://play.google.com/store/apps/details?id=com.prime.app.japtara" target="_blank" rel="noopener">Download Free</a>
+          <a class="btn-outline" href="#contact">Contact Support</a>
+        </div>
+        <div class="stats-row">
+          <div class="stat-chip"><strong>108 Mala</strong><span>Guided bead cycles</span></div>
+          <div class="stat-chip"><strong>Offline Ready</strong><span>Private local counter</span></div>
+          <div class="stat-chip"><strong>3 Languages</strong><span>EN · HI · GU</span></div>
+        </div>
+      </div>
+
+      <div class="reveal visible">
+        <div class="phone-card">
+          <div class="phone-mantra">Hare Krishna</div>
+          <div class="phone-sub">Tap the dial to experience live Jap counting</div>
+          <div class="jap-dial" id="demo-dial" role="button" tabindex="0" aria-label="Tap to count mantra">
+            <div class="jap-count" id="demo-count">3</div>
+            <div class="jap-hint">Tap to Chant</div>
+          </div>
+          <div class="mala-progress"><div class="mala-fill" id="demo-fill"></div></div>
+          <div class="phone-sub" id="demo-mala" style="margin-bottom:0">3 / 108 · 0 Malas Completed</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features">
+      <div class="sec-head reveal">
+        <h2>Crafted for Focused Devotion</h2>
+        <p>Everything you need for a peaceful, consistent daily mantra practice—free from clutter.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card reveal">
+          <div class="icon-badge">ॐ</div>
+          <h3>108-Mala Jap Dial</h3>
+          <p>Tap anywhere on the sacred dial with gentle haptic vibration, mantra voice feedback, and automatic 108-bead mala tracking.</p>
+        </div>
+        <div class="card reveal">
+          <div class="icon-badge">📅</div>
+          <h3>Calendar &amp; Streaks</h3>
+          <p>Visualize your devotional consistency across months, review daily totals, and keep your spiritual streak alive.</p>
+        </div>
+        <div class="card reveal">
+          <div class="icon-badge">📊</div>
+          <h3>Monthly &amp; Yearly Insights</h3>
+          <p>Explore smooth charts by month, year, and individual mantra to reflect on your long-term practice.</p>
+        </div>
+        <div class="card reveal">
+          <div class="icon-badge">🔔</div>
+          <h3>Gentle Daily Reminders</h3>
+          <p>Schedule morning or evening mantra reminders so your daily sadhana stays part of your routine.</p>
+        </div>
+        <div class="card reveal">
+          <div class="icon-badge">🎵</div>
+          <h3>Bhajans &amp; Wallpapers</h3>
+          <p>Curated devotional bhajans, HD deity wallpapers, custom mantra creation, and a relaxing Tic Tac Toe break.</p>
+        </div>
+        <div class="card reveal">
+          <div class="icon-badge">☁️</div>
+          <h3>Cloud Sync &amp; Recovery</h3>
+          <p>Optional Firebase account sync keeps your devotional history and streaks safe across reinstalls and devices.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Privacy Policy & Account Deletion (Play Console Ready) -->
+    <section id="privacy">
+      <div class="sec-head reveal">
+        <h2>Privacy &amp; Data Transparency</h2>
+        <p>Clear disclosures for JapTara users and Google Play compliance.</p>
+      </div>
+      <div class="legal-grid">
+        <div class="card legal-card reveal">
+          <h3>Privacy Policy</h3>
+          <p>JapTara uses your chosen mantra, daily goals, and practice history to count repetitions and display devotional trends. In offline/device-only mode, records, wallpapers, and reminders stay on your device.</p>
+          <p>If you sign in, <strong>Firebase Authentication</strong> and <strong>Cloud Firestore</strong> securely sync your profile name, default mantra, practice events, targets, and device metadata (private wallpaper files are not uploaded).</p>
+          <p>Advertising is powered by <strong>Google Mobile Ads</strong> with consent controls (UMP). You can manage privacy options or delete your account anytime from Profile, or contact <a href="mailto:smitdev263@gmail.com" style="color:var(--gold)">smitdev263@gmail.com</a>.</p>
+        </div>
+
+        <div class="card legal-card reveal" id="deletion">
+          <h3>Account &amp; Data Deletion</h3>
+          <p>You have full control over your JapTara data and can permanently delete your account and synced history at any time:</p>
+          <ul>
+            <li>Open <strong>JapTara → Profile (Settings tab)</strong>.</li>
+            <li>Tap <strong>Delete Account</strong> and enter your current password while connected to the internet.</li>
+            <li>Your Firebase Auth account, synced Firestore practice history, and local device records are permanently removed.</li>
+          </ul>
+          <p>Need manual deletion assistance without the app? Email <a href="mailto:smitdev263@gmail.com" style="color:var(--gold)">smitdev263@gmail.com</a> or use the Contact Us form below.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contact Us -->
+    <section id="contact">
+      <div class="sec-head reveal">
+        <h2>Contact Us</h2>
+        <p>Questions, feedback, or support enquiries? Send us a message directly at <strong>smitdev263@gmail.com</strong>.</p>
+      </div>
+
+      <div class="contact-wrap reveal">
+        <form id="contact-form">
+          <div class="form-grid">
+            <div class="field">
+              <label for="fullName">Full Name *</label>
+              <input id="fullName" name="fullName" type="text" placeholder="Enter your full name" maxlength="60" required />
+            </div>
+            <div class="field">
+              <label for="email">Email *</label>
+              <input id="email" name="email" type="email" placeholder="you@example.com" required />
+            </div>
+            <div class="field">
+              <label for="mobile">Mobile <span class="opt">(Optional)</span></label>
+              <input id="mobile" name="mobile" type="tel" placeholder="+91 98765 43210" />
+            </div>
+            <div class="field">
+              <label for="enquiry">Enquiry Detail *</label>
+              <input id="enquiry" name="enquiry" type="text" placeholder="e.g. App Support, Account Deletion, Feedback" required />
+            </div>
+            <div class="field full">
+              <label for="ask">Ask *</label>
+              <textarea id="ask" name="ask" placeholder="Write your question or message here..." required></textarea>
+            </div>
+          </div>
+          <button type="submit" class="btn-gold" style="width:100%; padding:14px 24px; font-size:1rem;">
+            Send Enquiry
+          </button>
+        </form>
+
+        <!-- Static 3-second Loader -->
+        <div class="submit-state" id="loader-state">
+          <div class="loader-ring" aria-hidden="true"></div>
+          <h3 style="font-size:1.2rem;">Sending your enquiry...</h3>
+          <p style="color:rgba(255,240,208,0.78); font-size:0.92rem;">Please wait a moment.</p>
+        </div>
+
+        <!-- Animated Success State -->
+        <div class="submit-state" id="success-state">
+          <div class="success-badge">
+            <svg width="42" height="42" viewBox="0 0 42 42">
+              <path class="checkmark-path" d="M10 22 L18 30 L33 13" />
+            </svg>
+          </div>
+          <h3 style="font-size:1.35rem;">Enquiry Submitted!</h3>
+          <p style="color:rgba(255,240,208,0.86); max-width:420px; font-size:0.94rem;">
+            Thank you for reaching out to JapTara. Our team at <strong>smitdev263@gmail.com</strong> will review your message shortly.
+          </p>
+          <button type="button" class="btn-outline" id="reset-form-btn" style="margin-top:6px;">
+            Send Another Message
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; <span id="year"></span> JapTara &middot; Support: <a href="mailto:smitdev263@gmail.com">smitdev263@gmail.com</a> &middot; <a href="#privacy">Privacy</a> &middot; <a href="#deletion">Data Deletion</a></p>
+  </footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // Interactive Hero Jap Dial
+    let count = 3;
+    const dial = document.getElementById('demo-dial');
+    const countEl = document.getElementById('demo-count');
+    const fillEl = document.getElementById('demo-fill');
+    const malaEl = document.getElementById('demo-mala');
+    function tapMala() {
+      count++;
+      countEl.textContent = count;
+      const inMala = count % 108;
+      const malas = Math.floor(count / 108);
+      fillEl.style.width = ((inMala / 108) * 100) + '%';
+      malaEl.textContent = `${inMala} / 108 · ${malas} Malas Completed`;
+    }
+    dial.addEventListener('click', tapMala);
+    dial.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tapMala(); } });
+
+    // Scroll Reveal
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) entry.target.classList.add('visible');
+      });
+    }, { threshold: 0.12 });
+    document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
+
+    // Contact Form: 3-second static loader -> animated success icon
+    const form = document.getElementById('contact-form');
+    const loaderState = document.getElementById('loader-state');
+    const successState = document.getElementById('success-state');
+    const resetBtn = document.getElementById('reset-form-btn');
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!form.checkValidity()) { form.reportValidity(); return; }
+      form.style.display = 'none';
+      successState.classList.remove('active');
+      loaderState.classList.add('active');
+
+      setTimeout(() => {
+        loaderState.classList.remove('active');
+        successState.classList.add('active');
+      }, 3000);
+    });
+
+    resetBtn.addEventListener('click', () => {
+      form.reset();
+      successState.classList.remove('active');
+      form.style.display = 'block';
+    });
+
+    // Three.js 3D Golden Sacred Geometry & 108-Particle Mala Field
+    (function initThree() {
+      if (!window.THREE) return;
+      const canvas = document.getElementById('bg-canvas');
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.z = 11;
+
+      const group = new THREE.Group();
+      scene.add(group);
+
+      // Golden Sacred Torus Knot Wireframe
+      const knotGeo = new THREE.TorusKnotGeometry(2.7, 0.55, 140, 20, 2, 3);
+      const knotMat = new THREE.MeshBasicMaterial({
+        color: 0xffd58a,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.14
+      });
+      const knot = new THREE.Mesh(knotGeo, knotMat);
+      group.add(knot);
+
+      // 108 Golden Mala Beads in an Orbit Ring
+      const beadGeo = new THREE.SphereGeometry(0.065, 12, 12);
+      const beadMat = new THREE.MeshBasicMaterial({ color: 0xffd58a, transparent: true, opacity: 0.72 });
+      const malaRing = new THREE.Group();
+      for (let i = 0; i < 108; i++) {
+        const angle = (i / 108) * Math.PI * 2;
+        const bead = new THREE.Mesh(beadGeo, beadMat);
+        bead.position.set(Math.cos(angle) * 4.4, Math.sin(angle) * 4.4, Math.sin(angle * 3) * 0.45);
+        malaRing.add(bead);
+      }
+      group.add(malaRing);
+
+      // Floating Golden Starlight Particles
+      const pCount = 280;
+      const pPos = new Float32Array(pCount * 3);
+      for (let i = 0; i < pCount; i++) {
+        pPos[i * 3] = (Math.random() - 0.5) * 26;
+        pPos[i * 3 + 1] = (Math.random() - 0.5) * 18;
+        pPos[i * 3 + 2] = (Math.random() - 0.5) * 14;
+      }
+      const pGeo = new THREE.BufferGeometry();
+      pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+      const pMat = new THREE.PointsMaterial({ color: 0xffe4a8, size: 0.08, transparent: true, opacity: 0.65 });
+      const particles = new THREE.Points(pGeo, pMat);
+      scene.add(particles);
+
+      let mouseX = 0, mouseY = 0;
+      window.addEventListener('mousemove', (e) => {
+        mouseX = (e.clientX / window.innerWidth - 0.5) * 0.6;
+        mouseY = (e.clientY / window.innerHeight - 0.5) * 0.6;
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+        knot.rotation.x = t * 0.12;
+        knot.rotation.y = t * 0.18;
+        malaRing.rotation.z = t * 0.08;
+        malaRing.rotation.x = Math.sin(t * 0.25) * 0.35;
+        particles.rotation.y = t * 0.03;
+
+        group.rotation.y += (mouseX - group.rotation.y) * 0.04;
+        group.rotation.x += (-mouseY - group.rotation.x) * 0.04;
+        renderer.render(scene, camera);
+      }
+      animate();
+    })();
+  </script>
+</body>
+</html>
